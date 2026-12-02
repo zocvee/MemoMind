@@ -1,0 +1,15 @@
+# MemoMind direct dependencies for Python 3.14.
+fastapi==0.162.0
+uvicorn[standard]==0.54.0
+pydantic[email]==2.14.2
+SQLAlchemy==2.1.6
+alembic==1.20.1
+pwdlib[argon2]==0.3.1
+PyJWT==2.15.1
+python-dotenv==1.2.4
+redis==8.2.0
+# Test dependency. Used by the tests/ suite.
+pytest==9.2.0
+
+# PostgreSQL only. Uncomment when enabling the PostgreSQL connection.
+psycopg[binary]>=3,<4
