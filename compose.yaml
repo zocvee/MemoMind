@@ -8,7 +8,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
 
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
 
     volumes:
       - postgres_data:/var/lib/postgresql
@@ -30,7 +30,7 @@ services:
   app:
     build: .
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
 
     environment:
       SECRET_KEY: ${SECRET_KEY}
