@@ -8,7 +8,11 @@ WORKDIR /app
 COPY requirements.txt requirements.txt
 
 # 4. 安装依赖
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir \
+    --timeout=120 \
+    --retries=5 \
+    --index-url https://mirrors.aliyun.com/pypi/simple/ \
+    -r requirements.txt
 
 # 5. 复制项目代码
 COPY . .
