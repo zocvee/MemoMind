@@ -130,3 +130,11 @@ def test_document_user_isolation(db_session):
         user_a.id
     )
     assert result_a is not None
+
+def test_root(client):
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "message": "Welcome to MemoMind"
+    }
