@@ -62,7 +62,7 @@ def test_register_api(client):
         }
     )
     assert response.status_code == 409
-    assert response.json()["detail"] == "用户名已存在"
+    assert response.json()["message"] == "用户名已存在"
 
     response = client.post(
         "/users/register",
@@ -73,7 +73,7 @@ def test_register_api(client):
         }
     )
     assert response.status_code == 409
-    assert response.json()["detail"] == "邮箱已被注册"
+    assert response.json()["message"] == "邮箱已被注册"
 
 def test_login_api(client):
     # 1. 注册一个用户
@@ -123,9 +123,9 @@ def test_login_wrong_password(client):
         }
     )
     assert response.status_code == 401
-    assert response.json()["detail"] == "用户名或密码错误"
+    assert response.json()["message"] == "用户名或密码错误"
 
 def test_me_without_token(client):
     response = client.get("/users/me")
     assert response.status_code == 401
-    assert response.json()["detail"] == "未提供认证凭证"
+    assert response.json()["message"] == "未提供认证凭证"

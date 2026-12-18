@@ -4,7 +4,8 @@ from app.models.document import Document
 from app.schemas.document import DocumentCreate
 from sqlalchemy import select, or_, func
 
-def create_document(db: Session, document_data: DocumentCreate,user_id: int):
+def create_document(db: Session, 
+    document_data: DocumentCreate,user_id: int):
     document = Document(
         title=document_data.title,
         content=document_data.content,
@@ -42,7 +43,8 @@ def get_documents(db: Session,
 
 def delete_document(db: Session, document_id: int, user_id: int):
     document = db.scalar(
-        select(Document).where(Document.id == document_id, Document.user_id == user_id)
+        select(Document).where(Document.id == document_id, 
+        Document.user_id == user_id)
     )
     if document is None:
         return None
@@ -52,7 +54,8 @@ def delete_document(db: Session, document_id: int, user_id: int):
 
 def get_document(db: Session, document_id: int, user_id: int):
     document = db.scalar(
-        select(Document).where(Document.id == document_id, Document.user_id == user_id)
+        select(Document).where(Document.id == document_id, 
+        Document.user_id == user_id)
     )
     if document is None:
         return None
@@ -65,7 +68,8 @@ def update_document(
     user_id: int
     ):
     document = db.scalar(
-        select(Document).where(Document.id == document_id, Document.user_id == user_id)
+        select(Document).where(Document.id == document_id, 
+        Document.user_id == user_id)
     )
     if document is None:
         return None

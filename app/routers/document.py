@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.db.database import get_db
 from app.schemas.document import DocumentCreate, DocumentResponse, DocumentPageResponse
 from app.crud.document import create_document, delete_document, get_documents,get_document,update_document
-from fastapi import HTTPException
+from fastapi import HTTPException, Query
 from app.dependencies import get_current_user
 from app.models.user import User
 from app.db.redis import redis_client
@@ -44,8 +44,8 @@ def delete_document_api(
 def get_documents_api(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-    page: int = 1,
-    page_size: int = 10,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(10, ge=1, le=100),
     keyword: str | None = None
     ):
     documents, total = get_documents(db,
