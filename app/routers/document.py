@@ -1,7 +1,8 @@
+import logging
+import random
 from fastapi import APIRouter
 from fastapi import Depends
 from sqlalchemy.orm import Session
-
 from app.db.database import get_db
 from app.schemas.document import DocumentCreate, DocumentResponse, DocumentPageResponse
 from app.crud.document import create_document, delete_document, get_documents,get_document,update_document
@@ -13,6 +14,7 @@ from app.services.retry import run_with_redis_retry
 from redis.exceptions import ConnectionError as RedisConnectionError
 from redis.exceptions import TimeoutError as RedisTimeoutError
 
+logger = logging.getLogger(__name__)
 router = APIRouter(
     prefix="/documents",
     tags=["documents"]
@@ -37,7 +39,13 @@ def delete_document_api(
     if result is None:
         raise HTTPException(status_code=404, detail="Document not found")
     cache_key = f"document:{current_user.id}:{document_id}"
-    redis_client.delete(cache_key)
+    try:
+        run_with_redis_retry(
+            redis_client.delete,
+            cache_key
+        )
+    except (RedisConnectionError, RedisTimeoutError) as exc:
+        logger.warning("redis cache delete failed: %s", exc)
     return {"message": "删除成功"}
 
 @router.get("/", response_model=DocumentPageResponse)
@@ -46,7 +54,7 @@ def get_documents_api(
     current_user: User = Depends(get_current_user),
     page: int = Query(1, ge=1),
     page_size: int = Query(10, ge=1, le=100),
-    keyword: str | None = None
+    keyword: str | None = Query(None)
     ):
     documents, total = get_documents(db,
     user_id=current_user.id,
@@ -69,34 +77,37 @@ def get_document_api(
     current_user: User = Depends(get_current_user)
     ):
     cache_key = f"document:{current_user.id}:{document_id}"
+    redis_available = True
     try:
         cached_data = run_with_redis_retry(
-            redis_client.get,
-            cache_key
+            redis_client.get,cache_key,
+            max_attempts=2,delay=0.1
         )
-    except (RedisConnectionError, RedisTimeoutError):
+    except (RedisConnectionError, RedisTimeoutError) as exc:
+        logger.warning("redis cache get failed: %s", exc)
         cached_data = None
+        redis_available = False
     if cached_data:
         return DocumentResponse.model_validate_json(cached_data)
     document = get_document(
-        db,
-        document_id,
-        current_user.id
-    )
+        db,document_id,current_user.id
+        )
     if document is None:
         raise HTTPException(
             status_code=404,
             detail="Document not found"
         )
     document_data = DocumentResponse.model_validate(document)
-    try:
+    if redis_available:
+        try:
+            cache_ttl = 120 + random.randint(0, 30)
             redis_client.set(
-            cache_key,
-            document_data.model_dump_json(),
-            ex=120
-        )
-    except (RedisConnectionError, RedisTimeoutError):
-        pass
+                cache_key,
+                document_data.model_dump_json(),
+                ex=cache_ttl
+            )
+        except (RedisConnectionError, RedisTimeoutError) as exc:
+            logger.warning("redis cache set failed: %s", exc)
     return document_data
 
 @router.put("/{document_id}", response_model=DocumentResponse)
@@ -110,5 +121,11 @@ def update_document_api(
     if document is None:
         raise HTTPException(status_code=404, detail="Document not found")
     cache_key = f"document:{current_user.id}:{document_id}"
-    redis_client.delete(cache_key)
+    try:
+        run_with_redis_retry(
+            redis_client.delete,
+            cache_key
+        )
+    except (RedisConnectionError, RedisTimeoutError) as exc:
+        logger.warning("redis cache delete failed: %s", exc)
     return document

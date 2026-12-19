@@ -13,5 +13,7 @@ REDIS_URL = os.getenv(
 
 redis_client = redis.Redis.from_url(
     REDIS_URL,
-    decode_responses=True
+    decode_responses=True,
+    socket_connect_timeout=0.2,
+    socket_timeout=0.3
 )
