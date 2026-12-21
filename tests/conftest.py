@@ -53,3 +53,29 @@ def client(db_session):
     finally:
         # TODO 4：清除依赖覆盖
         app.dependency_overrides.pop(get_db, None)
+
+@pytest.fixture
+def auth_headers(client):
+    # ① 注册测试用户
+    register_data = {
+        "username": "test_user",
+        "email": "test_user@example.com",
+        "password": "test_password"
+    }
+    register_response = client.post("/users/register", json=register_data)
+    assert register_response.status_code == 201
+    # ② 登录测试用户
+    login_data = {
+        "username": "test_user",
+        "password": "test_password"
+    }
+    response = client.post("/users/login", json=login_data)
+    # ③ 断言登录成功
+    assert response.status_code == 200
+    # ④ 提取 access_token
+    access_token = response.json().get("access_token")
+    assert access_token is not None
+    # ⑤ 构造 Authorization 请求头
+    headers = {"Authorization": f"Bearer {access_token}"}
+    # ⑥ 返回请求头
+    return headers
