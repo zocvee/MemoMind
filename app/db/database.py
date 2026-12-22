@@ -1,34 +1,25 @@
-from pathlib import Path
-import os
-from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
-BASE_DIR = Path(__file__).resolve().parents[2]
-DB_PATH = BASE_DIR / "memomind.db"
-load_dotenv(BASE_DIR / ".env")
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    f"sqlite:///{DB_PATH.as_posix()}"
-)
-if DATABASE_URL.startswith("sqlite"):
+from app.core.config import settings
+if settings.DATABASE_URL.startswith("sqlite"):
     engine = create_engine(
-        DATABASE_URL,
+        settings.DATABASE_URL,
         connect_args={"check_same_thread": False}
     )
 else:
     engine = create_engine(
-        DATABASE_URL,
-        pool_size=5,
-        max_overflow=2,
-        pool_timeout=3,
+        settings.DATABASE_URL,
+        pool_size=settings.DB_POOL_SIZE,
+        pool_timeout=settings.DB_POOL_TIMEOUT,
+        max_overflow=settings.DB_MAX_OVERFLOW,
         pool_pre_ping=True,
-        connect_args={"connect_timeout": 3}
+        connect_args={"connect_timeout": settings.DB_CONNECT_TIMEOUT}
     )
 SessionLocal = sessionmaker(
     bind=engine,
     autoflush=False,
     autocommit=False
-)
+    )
 class Base(DeclarativeBase):
     pass
 def get_db():

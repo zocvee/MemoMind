@@ -13,3 +13,5 @@ pytest==9.2.0
 
 # PostgreSQL only. Uncomment when enabling the PostgreSQL connection.
 psycopg[binary]>=3,<4
+pydantic-settings==2.16.4
+fakeredis=2.42.0

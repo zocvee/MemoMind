@@ -1,18 +1,23 @@
+import os
+os.environ["APP_ENV"] = "testing"
+os.environ["DATABASE_URL"] = "sqlite://"
+os.environ["SECRET_KEY"] = "test-only-secret-key-for-memomind-123456"
+os.environ["REDIS_URL"] = "redis://127.0.0.1:6379/15"
 import pytest
-
+import fakeredis
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
+from fastapi.testclient import TestClient
 
 from app.db.database import Base
 from app.models.document import Document
-from fastapi.testclient import TestClient
 from app.main import app
 from app.db.database import get_db
+from app.routers import document, health
 
 @pytest.fixture
 def db_session():
-
     test_engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -23,11 +28,9 @@ def db_session():
         autoflush=False,
         autocommit=False
     )
-
     # TODO 1：根据 Base 创建测试数据库表
     Base.metadata.create_all(bind=test_engine)
     db = TestingSessionLocal()
-
     try:
         # TODO 2：把 db 交给测试函数
         yield db
@@ -36,24 +39,19 @@ def db_session():
         # TODO 3：清理测试数据库表
         Base.metadata.drop_all(bind=test_engine)
         test_engine.dispose()
-
 @pytest.fixture
 def client(db_session):
-
     # TODO 1：定义一个替代 get_db 的函数
     def override_get_db():
         yield db_session
-
     # TODO 2：告诉 FastAPI 使用替代依赖
     app.dependency_overrides[get_db] = override_get_db
-
     try:
         # TODO 3：创建 TestClient，并 yield 给测试函数
         yield TestClient(app)
     finally:
         # TODO 4：清除依赖覆盖
         app.dependency_overrides.pop(get_db, None)
-
 @pytest.fixture
 def auth_headers(client):
     # ① 注册测试用户
@@ -79,3 +77,16 @@ def auth_headers(client):
     headers = {"Authorization": f"Bearer {access_token}"}
     # ⑥ 返回请求头
     return headers
+
+@pytest.fixture(autouse=True)
+def fake_redis(monkeypatch):
+    fake_client = fakeredis.FakeRedis(
+        decode_responses=True
+    )
+    monkeypatch.setattr(
+        document, "redis_client", fake_client
+    )
+    monkeypatch.setattr(
+        health, "redis_client", fake_client
+    )
+    return fake_client
