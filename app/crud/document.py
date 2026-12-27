@@ -35,7 +35,7 @@ def get_documents(db: Session,
     )
     documents = db.scalars(
         query
-        .order_by(Document.created_at.desc())
+        .order_by(Document.created_at.desc(), Document.id.desc())
         .limit(page_size)
         .offset(offset)
     ).all()

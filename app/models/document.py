@@ -2,6 +2,7 @@ from datetime import datetime
 from sqlalchemy import Integer, String, Text, DateTime, func,ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column,relationship
 from app.db.database import Base
+from sqlalchemy import Index
 
 class Document(Base):
     __tablename__ = "documents"
@@ -34,4 +35,10 @@ class Document(Base):
 
     user: Mapped["User"] = relationship(
     back_populates="documents"
+    )
+
+    __table_args__ = (
+        Index("ix_documents_user_id", "user_id",
+        created_at.desc(), id.desc()
+        ),
     )
