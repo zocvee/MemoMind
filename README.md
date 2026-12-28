@@ -159,7 +159,7 @@ docker compose exec app python -m alembic upgrade head
 
 ## 自动化测试
 
-项目使用 ___ 进行自动化测试，通过 ___ 和 ___
+项目使用 pytest 进行自动化测试，通过 SQLite 内存数据库和 FakeRedis
 实现测试环境与实际开发环境的隔离。
 
 测试覆盖以下内容：
